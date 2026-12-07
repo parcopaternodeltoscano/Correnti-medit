@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Correnti Mediterranee — Archivio collettivo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- filtro SVG di riserva per le immagini che il browser non permette di elaborare (CORS) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="soglia-svg" color-interpolation-filters="sRGB">
+    <feColorMatrix type="matrix" id="soglia-colore" values="0 0 0 0 1  0 0 0 0 0.35  0 0 0 0 0  -0.299 -0.587 -0.114 0 1"/>
+    <feComponentTransfer><feFuncA type="discrete" id="soglia-alfa" tableValues="0 0 0 0 0 1 1 1 1 1"/></feComponentTransfer>
+  </filter>
+</svg>
+
+<header class="testata">
+  <div class="testata-titolo riquadro">
+    <h1><a href="#archivio">Correnti<br>Mediterranee</a></h1>
+    <p>Un archivio collettivo degli scambi nel Mar Mediterraneo</p>
+  </div>
+  <div class="testata-info riquadro">
+    <div class="contatori"><b id="n-record">—</b> record<br><b id="n-tag">—</b> tag</div>
+    <div id="fonte" class="fonte">Caricamento…</div>
+  </div>
+  <nav class="schede-nav" aria-label="Sezioni">
+    <a href="#archivio" data-vista="archivio">01 Archivio</a>
+    <a href="#tassonomie" data-vista="tassonomie">02 Tassonomie</a>
+    <a href="#info" data-vista="info">03 Info</a>
+  </nav>
+</header>
+
+<!-- ============ ARCHIVIO ============ -->
+<section id="vista-archivio" class="vista" hidden>
+  <div class="barra">
+    <label class="campo cerca"><span>Cerca</span><input id="cerca" type="search" placeholder="leone, Palermo, kylix…" autocomplete="off"></label>
+    <label class="campo"><span>Indice per</span><select id="indice-campo"></select></label>
+    <label class="campo"><span>Trattamento</span><select id="arch-effetto"></select></label>
+    <div class="campo"><span>Vista</span>
+      <div class="segmenti" role="group" aria-label="Vista">
+        <button type="button" data-layout="griglia" class="on">Griglia</button>
+        <button type="button" data-layout="registro">Registro</button>
+      </div>
+    </div>
+  </div>
+  <div id="indice" class="indice" aria-label="Indice delle voci"></div>
+  <div id="filtri-attivi" class="filtri-attivi"></div>
+  <div id="archivio-elenco" class="griglia"></div>
+</section>
+
+<!-- ============ TASSONOMIE (playground) ============ -->
+<section id="vista-tassonomie" class="vista" hidden>
+  <aside class="pannello" aria-label="Costruisci la tassonomia">
+    <fieldset>
+      <legend><i>A</i> Intestazione</legend>
+      <label class="campo"><span>Titolo della tassonomia</span><input id="t-titolo" type="text" placeholder="Es. Creature con le ali"></label>
+      <label class="campo"><span>A cura di</span><input id="t-autore" type="text" placeholder="Nome e cognome"></label>
+    </fieldset>
+    <fieldset>
+      <legend><i>B</i> Criterio</legend>
+      <label class="campo"><span>Raggruppa per</span><select id="t-campo1"></select></label>
+      <label class="campo"><span>Incrocia con (facoltativo)</span><select id="t-campo2"></select></label>
+      <div class="campo"><span>Voci <small id="t-voci-n"></small></span>
+        <div class="voci-azioni"><button type="button" id="t-tutte">Tutte</button><button type="button" id="t-nessuna">Nessuna</button><button type="button" id="t-frequenti">Le più frequenti</button></div>
+        <div id="t-voci" class="voci"></div>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend><i>C</i> Disposizione</legend>
+      <div class="segmenti tre" role="group" aria-label="Disposizione">
+        <button type="button" data-disp="grappoli">Grappoli</button>
+        <button type="button" data-disp="matrice">Matrice</button>
+        <button type="button" data-disp="costellazione">Costellazione</button>
+      </div>
+      <label class="campo riga"><input type="checkbox" id="t-etichette" checked> <span>Mostra numeri d'inventario</span></label>
+    </fieldset>
+    <fieldset>
+      <legend><i>D</i> Trattamento delle immagini</legend>
+      <label class="campo"><span>Effetto</span><select id="t-effetto"></select></label>
+      <div id="t-parametri" class="parametri"></div>
+      <div class="colori">
+        <label class="campo"><span>Inchiostro</span><input type="color" id="t-inchiostro"></label>
+        <label class="campo"><span>Carta</span><input type="color" id="t-carta"></label>
+      </div>
+    </fieldset>
+    <div class="azioni">
+      <button type="button" id="t-link">Copia link</button>
+      <button type="button" id="t-stampa" class="pieno">Stampa la tavola</button>
+    </div>
+    <p class="nota" id="t-msg" role="status"></p>
+  </aside>
+
+  <div class="tavola-wrap">
+    <article id="tavola" class="tavola">
+      <header class="tavola-testa">
+        <div>
+          <p class="etichetta">Tassonomia</p>
+          <h2 id="tv-titolo">Senza titolo</h2>
+          <p id="tv-autore" class="tv-autore"></p>
+        </div>
+        <dl class="tv-meta">
+          <div><dt>Criterio</dt><dd id="tv-criterio">—</dd></div>
+          <div><dt>Record</dt><dd id="tv-n">—</dd></div>
+          <div><dt>Trattamento</dt><dd id="tv-effetto">—</dd></div>
+          <div><dt>Data</dt><dd id="tv-data">—</dd></div>
+        </dl>
+      </header>
+      <div id="tavola-corpo" class="tavola-corpo"></div>
+      <footer class="tavola-piede">Correnti Mediterranee · Un archivio collettivo degli scambi nel Mar Mediterraneo</footer>
+    </article>
+  </div>
+</section>
+
+<!-- ============ INFO ============ -->
+<section id="vista-info" class="vista info" hidden>
+  <div class="riquadro">
+    <p class="etichetta">Il progetto</p>
+    <p class="grande">Cosa ci fa una pantera alata a Palermo? E una sfinge barbuta a Roma? Lungo le rotte del Mediterraneo hanno viaggiato merci, tecniche, forme e immagini. Ciò che arrivava da lontano veniva desiderato, imitato, adattato e caricato di nuovi significati.</p>
+    <p>Questo archivio raccoglie reperti antichi, fotografie storiche e oggetti di uso quotidiano. I record vengono schedati dai partecipanti al workshop e letti direttamente dal foglio condiviso. Nella sezione <a href="#tassonomie">Tassonomie</a> ognuno ricombina i record secondo i propri criteri e ne stampa una tavola.</p>
+  </div>
+  <div class="riquadro">
+    <p class="etichetta">Il percorso</p>
+    <ol class="fasi">
+      <li><b>Raccolta e analisi</b> — ricerca dei reperti nelle fonti, schedatura nel foglio condiviso.</li>
+      <li><b>Elaborazione</b> — revisione dei tag, costruzione delle tassonomie, trattamento grafico delle immagini.</li>
+      <li><b>Restituzione</b> — il sito-archivio e le tavole stampate.</li>
+    </ol>
+  </div>
+  <div class="riquadro">
+    <p class="etichetta">Le immagini</p>
+    <p>Le immagini sono mostrate solo attraverso un trattamento grafico di soglia o di retino, che appiattisce il contesto e restituisce un'unità visiva all'archivio. Ogni record rimanda alla pagina ufficiale dell'istituzione che conserva l'oggetto.</p>
+  </div>
+</section>
+
+<!-- ============ SCHEDA ============ -->
+<div id="scheda" class="scheda" hidden role="dialog" aria-modal="true" aria-labelledby="sc-titolo">
+  <div class="scheda-foglio">
+    <div class="scheda-img">
+      <div id="sc-img"></div>
+      <div class="segmenti" role="group" aria-label="Immagine">
+        <button type="button" data-sc="elaborata" class="on">Elaborata</button>
+        <button type="button" data-sc="originale">Originale</button>
+      </div>
+    </div>
+    <div class="scheda-testo">
+      <div class="scheda-testa"><span id="sc-inv" class="inv"></span><button type="button" id="sc-chiudi" class="chiudi" aria-label="Chiudi">×</button></div>
+      <h2 id="sc-titolo"></h2>
+      <dl id="sc-campi" class="campi"></dl>
+      <div class="scheda-nav"><button type="button" id="sc-prec">← Precedente</button><button type="button" id="sc-succ">Successivo →</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="avviso" class="avviso" role="status"></div>
+
+<script src="config.js"></script>
+<script src="effects.js"></script>
+<script src="esempio.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
